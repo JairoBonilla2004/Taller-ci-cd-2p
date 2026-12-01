@@ -6,9 +6,18 @@ describe('PersonaController', () => {
   let controller: PersonaController;
 
   beforeEach(async () => {
+    // PersonaService simulado: el controlador no debe depender del repositorio real
+    const personaServiceMock = {
+      create: () => undefined,
+      findAll: () => undefined,
+      findOne: () => undefined,
+      update: () => undefined,
+      remove: () => undefined,
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       controllers: [PersonaController],
-      providers: [PersonaService],
+      providers: [{ provide: PersonaService, useValue: personaServiceMock }],
     }).compile();
 
     controller = module.get<PersonaController>(PersonaController);
