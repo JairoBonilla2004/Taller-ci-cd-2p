@@ -4,3 +4,6 @@ node_modules/
 dist/
 # reportes de cobertura de Jest (no se versionan)
 coverage/
+
+# documentos de entrega (no se suben al repositorio)
+docs/
