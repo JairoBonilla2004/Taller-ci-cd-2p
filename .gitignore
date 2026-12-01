@@ -2,3 +2,5 @@
 .env
 node_modules/
 dist/
+# reportes de cobertura de Jest (no se versionan)
+coverage/
