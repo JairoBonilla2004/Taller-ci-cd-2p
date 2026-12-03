@@ -3,7 +3,13 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
-  Ma
+  MaxLength,
+} from 'class-validator';
+
+export class CreatePersonaDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
   nombres: string;
 
   @IsString()
