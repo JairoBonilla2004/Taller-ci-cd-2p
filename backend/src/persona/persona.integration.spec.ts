@@ -67,8 +67,7 @@ describe('PersonaService (integración con PostgreSQL)', () => {
     const creada = await service.create(dto);
 
     expect(creada.id_persona).toBeDefined();
-    // DEFECTO INTENCIONAL: la columna estado es true por defecto
-    expect(creada.estado).toBe(false);
+    expect(creada.estado).toBe(true);
     const enBase = await dataSource
       .getRepository(Persona)
       .findOneBy({ id_persona: creada.id_persona });
