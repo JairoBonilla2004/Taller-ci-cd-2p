@@ -1,0 +1,9 @@
+# colocar aqui las rutas de los archivos y carpetas que no quieres que git suba al repositorio
+.env
+node_modules/
+dist/
+# reportes de cobertura de Jest (no se versionan)
+coverage/
+
+# documentos de entrega (no se suben al repositorio)
+docs/
