@@ -7,3 +7,6 @@ coverage/
 
 # documentos de entrega (no se suben al repositorio)
 docs/
+lab04-kit/
+*.lab04.bak
+backend/coverage/
