@@ -1,0 +1,27 @@
+:root { font-family: system-ui, sans-serif; color: #1d2433; background: #f3f5f9; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+.barra { display: flex; justify-content: space-between; align-items: center; padding: .75rem 1.5rem; background: #1d3557; color: #fff; }
+.barra a { color: #fff; text-decoration: none; margin-right: 1rem; }
+.barra a.active { text-decoration: underline; }
+.barra nav { display: flex; align-items: center; }
+.marca { font-weight: 700; font-size: 1.2rem; }
+.usuario { margin: 0 1rem; opacity: .8; }
+main { padding: 1.5rem; display: flex; justify-content: center; }
+.tarjeta { background: #fff; padding: 1.5rem; border-radius: 8px; box-shadow: 0 1px 4px #0002; width: 100%; max-width: 440px; }
+.tarjeta.ancha { max-width: 960px; }
+form { display: flex; flex-direction: column; gap: .75rem; }
+form.rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end; margin-bottom: 1rem; }
+label { display: flex; flex-direction: column; font-size: .9rem; gap: .25rem; }
+input { padding: .5rem; border: 1px solid #b8c0cc; border-radius: 4px; font-size: 1rem; }
+button { padding: .5rem 1rem; border: 0; border-radius: 4px; background: #1d3557; color: #fff; cursor: pointer; font-size: .95rem; }
+button:disabled { opacity: .5; cursor: default; }
+button.secundario { background: #5c6b82; }
+button.peligro { background: #b3261e; }
+.acciones { display: flex; gap: .5rem; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #e1e5ec; }
+.error { color: #b3261e; background: #fdecea; padding: .5rem .75rem; border-radius: 4px; }
+.exito { color: #1b5e20; background: #e8f5e9; padding: .5rem .75rem; border-radius: 4px; }
+dt { font-weight: 600; margin-top: .5rem; }
+dd { margin: 0; }
