@@ -1,4 +1,4 @@
-name: CI - Backend Persona
+name: CI - Biblioteca (backend y frontend)
 
 on:
   push:
@@ -156,3 +156,157 @@ jobs:
 
       - name: Pruebas HTTP de autenticacion y autorizacion
         run: npm run test:e2e:lab04
+
+  # ---------------------------------------------------------------------------
+  # FRONTEND (React + Vite). Corre en paralelo con el backend: no depende de el.
+  # ---------------------------------------------------------------------------
+  validar-frontend:
+    name: Frontend - ESLint, pruebas unitarias y build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v6
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Analisis estatico con ESLint
+        run: npm run lint
+
+      - name: Verificar tipos TypeScript
+        run: npx tsc --noEmit
+
+      - name: Pruebas unitarias y cobertura
+        run: npm run test:cov
+
+      - name: Compilar frontend
+        run: npm run build
+
+      - name: Guardar reporte de cobertura del frontend
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-frontend
+          path: frontend/coverage/
+          if-no-files-found: warn
+
+  # ---------------------------------------------------------------------------
+  # E2E: navegador real (Playwright) -> front (vite preview) -> backend NestJS
+  # -> PostgreSQL + Mailpit (para leer el codigo OTP). Solo corre si pasan las
+  # pruebas del backend (integrar-auth) y las del frontend.
+  # ---------------------------------------------------------------------------
+  e2e-frontend:
+    name: Pruebas end-to-end (front + back + PostgreSQL + Mailpit)
+    needs: [integrar-auth, validar-frontend]
+    runs-on: ubuntu-latest
+
+    env:
+      POSTGRES_PASSWORD: ${{ secrets.DB_TEST_PASSWORD }}
+      JWT_SECRET: ci_jwt_exclusivo_para_e2e_2026
+      OTP_PEPPER: ci_otp_exclusivo_para_e2e_2026
+      DB_HOST: 127.0.0.1
+      DB_PORT: '5436'
+      DB_USER: biblioteca
+      DB_NAME: biblioteca_e2e
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: '1025'
+      MAILPIT_URL: http://127.0.0.1:8025
+      BACKEND_URL: http://127.0.0.1:3000
+      PORT: '3000'
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: biblioteca
+          POSTGRES_PASSWORD: ${{ secrets.DB_TEST_PASSWORD }}
+          POSTGRES_DB: biblioteca_e2e
+        ports:
+          - 5436:5432
+        options: >-
+          --health-cmd "pg_isready -U biblioteca -d biblioteca_e2e"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      mailpit:
+        image: axllent/mailpit:latest
+        ports:
+          - 1025:1025
+          - 8025:8025
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v6
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Preparar base de datos
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq postgresql-client
+          fi
+          export PGPASSWORD="$POSTGRES_PASSWORD"
+          sed -e '/^\\restrict /d' -e '/^\\unrestrict /d' database/01_schema.sql > /tmp/schema.sql
+          psql -h 127.0.0.1 -p 5436 -U biblioteca -d biblioteca_e2e -v ON_ERROR_STOP=1 -f /tmp/schema.sql
+          psql -h 127.0.0.1 -p 5436 -U biblioteca -d biblioteca_e2e -v ON_ERROR_STOP=1 -f database/02_auth.sql
+
+      - name: Instalar y compilar backend
+        working-directory: backend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Levantar backend en segundo plano
+        working-directory: backend
+        run: |
+          nohup npm run start:prod > ../backend-e2e.log 2>&1 &
+          for i in $(seq 1 40); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/rol || true)
+            [ "$code" = "401" ] && echo "Backend listo" && exit 0
+            sleep 2
+          done
+          echo "El backend no arranco"; cat ../backend-e2e.log; exit 1
+
+      - name: Instalar dependencias del frontend
+        working-directory: frontend
+        run: npm ci
+
+      - name: Instalar navegador de Playwright
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Ejecutar pruebas end-to-end
+        working-directory: frontend
+        run: npm run test:e2e
+
+      - name: Guardar reporte de Playwright
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-e2e
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          if-no-files-found: ignore
+
+      - name: Mostrar log del backend si fallo
+        if: failure()
+        run: cat backend-e2e.log
